@@ -71,24 +71,58 @@ Files added / modified:
 **Test result:** 72/72 passed (30 transforms + 42 hashing) in < 10s.
 ### C3a — Dataset prep ⬜
 ### C3b — Full dataset download ⬜
-### C4 — Metrics + brute force + M1 benchmark ⬜
+
+---
+
+### Metrics + brute-force index + M1 benchmark ✅
+**Committed:** 2026-11-29
+
+Files added / modified:
+- `pixeltwin/index.py` — `BruteForceIndex` (linear Hamming scan, vectorised with `hamming_distances`; `add`, `add_batch`, `query`, `save`, `load`, `clear`, `build_time_ns`)
+- `pixeltwin/eval.py` — `precision_recall_f1`, `evaluate_index`, `evaluate_transforms`, `measure_memory_mb`, `save_results`, `build_ground_truth`
+- `tests/test_index.py` — 35 tests across 4 classes (`TestBruteForceIndexBasic`, `TestBruteForceIndexQuery`, `TestBruteForceIndexPersistence`, `TestBruteForceIndexEdgeCases`)
+- `tests/test_eval.py` — 36 tests across 5 classes (`TestPrecisionRecallF1`, `TestEvaluateIndex`, `TestBuildGroundTruth`, `TestSaveResults`, `TestMeasureMemory`)
+- `benchmarks/benchmark_m1.py` — Milestone 1 benchmark script (100 synthetic images, 26 transforms, 100 queries)
+- `results/benchmark_m1.json` — benchmark results (see below)
+
+**Test result:** 149/149 passed in 12.11 s (cumulative: 149 tests)
+
+**Benchmark results (100 × 256×256 synthetic BGR images, 26 transforms, 100 queries, k=10, threshold=10):**
+
+| Metric | Value |
+|--------|-------|
+| Index size (N entries) | 100 |
+| Query latency mean | 0.0303 ms |
+| Query latency p50 | 0.0291 ms |
+| Query latency p95 | 0.0316 ms |
+| Query latency p99 | 0.0421 ms |
+| Throughput | 28,651 QPS |
+| Precision | 0.0000 |
+| Recall | 0.0000 |
+| F1 | 0.0000 |
+| Peak memory | 0.51 MB |
+| Total elapsed | 2.95 s |
+
+> [!NOTE]
+> P/R/F1 = 0 is expected: the index stores only the 100 original hashes; queries ask whether transformed variants of *random noise images* fall within Hamming-10 of the originals. Aggressive transforms (rotation 45°, noise σ=20, crop 70%) on random noise exceed the threshold. Full IR metrics require real photographic images (full dataset preparation).
+> See `results/benchmark_m1.json` for the complete JSON record.
 
 ---
 
 ## Milestone 2 — LSH Index
-### C5 ⬜  C6 ⬜
+### LSH index + bands ⬜  LSH evaluation ⬜
 
 ## Milestone 3 — C++ Core
-### C7 ⬜  C8 ⬜  C9 ⬜
+### C++ hamming ⬜  C++ brute-force index ⬜  C++ LSH ⬜
 
 ## Milestone 4 — Verification
-### C10 ⬜  C11 ⬜
+### Verification module ⬜  Verification tests ⬜
 
 ## Milestone 5 — Learned Baseline
-### C12 ⬜  C13 ⬜
+### Embedding model ⬜  Embedding evaluation ⬜
 
 ## Milestone 6 — Ship It
-### C14 ⬜  C15 ⬜  C16 ⬜  C17 ⬜  C18 ⬜  C19 ⬜  C20 ⬜  C21 ⬜
+### CLI ⬜  Docker ⬜  Docs ⬜  Dataset release ⬜  Web UI ⬜  API ⬜  Packaging ⬜  Final benchmark ⬜
 
 ---
 
