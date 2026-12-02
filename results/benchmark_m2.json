@@ -1,0 +1,429 @@
+{
+  "benchmark": "milestone_2_lsh_sweep",
+  "config": {
+    "index_sizes": [
+      10000,
+      50000
+    ],
+    "n_queries": 200,
+    "k": 10,
+    "threshold": 10,
+    "perturb_distances": [
+      0,
+      2,
+      4,
+      6,
+      8,
+      10
+    ]
+  },
+  "runs": [
+    {
+      "n_entries": 10000,
+      "bruteforce": {
+        "metrics": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "latency_mean_ms": 0.8680785,
+          "latency_p50_ms": 0.8313999999999999,
+          "latency_p95_ms": 1.12664,
+          "latency_p99_ms": 1.6178429999999997,
+          "throughput_qps": 1145.0799065385781,
+          "n_queries": 200
+        },
+        "peak_memory_mb": 0.15313720703125
+      },
+      "lsh_configs": [
+        {
+          "num_bands": 4,
+          "bits_per_band": 16,
+          "seed": null,
+          "mode": "contiguous",
+          "label": "4x16 (contiguous)",
+          "build_time_ms": 232.5141,
+          "peak_memory_mb": 5.719795227050781,
+          "mean_candidates": 1.25,
+          "candidate_ratio": 0.000125,
+          "speedup_vs_bruteforce": 4.592383902231243,
+          "metrics": {
+            "precision": 1.0,
+            "recall": 0.615,
+            "f1": 0.615,
+            "latency_mean_ms": 0.170525,
+            "latency_p50_ms": 0.08695,
+            "latency_p95_ms": 0.2577599999999999,
+            "latency_p99_ms": 3.335366999999997,
+            "throughput_qps": 5258.646529556223,
+            "n_queries": 200
+          }
+        },
+        {
+          "num_bands": 8,
+          "bits_per_band": 8,
+          "seed": null,
+          "mode": "contiguous",
+          "label": "8x8 (contiguous)",
+          "build_time_ms": 206.5678,
+          "peak_memory_mb": 3.093914031982422,
+          "mean_candidates": 308.085,
+          "candidate_ratio": 0.0308085,
+          "speedup_vs_bruteforce": 4.005869117980968,
+          "metrics": {
+            "precision": 1.0,
+            "recall": 0.995,
+            "f1": 0.995,
+            "latency_mean_ms": 0.2131985,
+            "latency_p50_ms": 0.17925000000000002,
+            "latency_p95_ms": 0.4155099999999994,
+            "latency_p99_ms": 0.7648259999999985,
+            "throughput_qps": 4587.040235223423,
+            "n_queries": 200
+          }
+        },
+        {
+          "num_bands": 16,
+          "bits_per_band": 4,
+          "seed": null,
+          "mode": "contiguous",
+          "label": "16x4 (contiguous)",
+          "build_time_ms": 240.8139,
+          "peak_memory_mb": 5.637580871582031,
+          "mean_candidates": 6438.62,
+          "candidate_ratio": 0.6438619999999999,
+          "speedup_vs_bruteforce": 0.36585290752646904,
+          "metrics": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "latency_mean_ms": 2.3776819999999996,
+            "latency_p50_ms": 2.2275,
+            "latency_p95_ms": 3.4378299999999986,
+            "latency_p99_ms": 4.126018999999999,
+            "throughput_qps": 418.93081315727625,
+            "n_queries": 200
+          }
+        },
+        {
+          "num_bands": 12,
+          "bits_per_band": 8,
+          "seed": 42,
+          "mode": "sampled(seed=42)",
+          "label": "12x8 (sampled(seed=42))",
+          "build_time_ms": 222.2447,
+          "peak_memory_mb": 4.567325592041016,
+          "mean_candidates": 442.53,
+          "candidate_ratio": 0.044253,
+          "speedup_vs_bruteforce": 2.4373335900999713,
+          "metrics": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "latency_mean_ms": 0.35115899999999994,
+            "latency_p50_ms": 0.33575,
+            "latency_p95_ms": 0.5133549999999988,
+            "latency_p99_ms": 0.8206039999999994,
+            "throughput_qps": 2790.9417195550122,
+            "n_queries": 200
+          }
+        },
+        {
+          "num_bands": 16,
+          "bits_per_band": 8,
+          "seed": 42,
+          "mode": "sampled(seed=42)",
+          "label": "16x8 (sampled(seed=42))",
+          "build_time_ms": 301.5823,
+          "peak_memory_mb": 6.0422210693359375,
+          "mean_candidates": 582.23,
+          "candidate_ratio": 0.058223000000000004,
+          "speedup_vs_bruteforce": 2.298878729287949,
+          "metrics": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "latency_mean_ms": 0.374157,
+            "latency_p50_ms": 0.3608,
+            "latency_p95_ms": 0.5676,
+            "latency_p99_ms": 0.6544419999999983,
+            "throughput_qps": 2632.39984047657,
+            "n_queries": 200
+          }
+        },
+        {
+          "num_bands": 24,
+          "bits_per_band": 8,
+          "seed": 42,
+          "mode": "sampled(seed=42)",
+          "label": "24x8 (sampled(seed=42))",
+          "build_time_ms": 530.7843,
+          "peak_memory_mb": 8.988407135009766,
+          "mean_candidates": 842.995,
+          "candidate_ratio": 0.0842995,
+          "speedup_vs_bruteforce": 1.1457131274647943,
+          "metrics": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "latency_mean_ms": 0.7522530000000001,
+            "latency_p50_ms": 0.57715,
+            "latency_p95_ms": 1.2259849999999999,
+            "latency_p99_ms": 5.115038999999999,
+            "throughput_qps": 1311.9330809174087,
+            "n_queries": 200
+          }
+        },
+        {
+          "num_bands": 16,
+          "bits_per_band": 12,
+          "seed": 42,
+          "mode": "sampled(seed=42)",
+          "label": "16x12 (sampled(seed=42))",
+          "build_time_ms": 1004.2912,
+          "peak_memory_mb": 14.170955657958984,
+          "mean_candidates": 39.42,
+          "candidate_ratio": 0.003942,
+          "speedup_vs_bruteforce": 5.439910674241291,
+          "metrics": {
+            "precision": 1.0,
+            "recall": 0.985,
+            "f1": 0.985,
+            "latency_mean_ms": 0.15640900000000002,
+            "latency_p50_ms": 0.13874999999999998,
+            "latency_p95_ms": 0.31283999999999956,
+            "latency_p99_ms": 0.4738579999999998,
+            "throughput_qps": 6229.132406438431,
+            "n_queries": 200
+          }
+        },
+        {
+          "num_bands": 32,
+          "bits_per_band": 12,
+          "seed": 42,
+          "mode": "sampled(seed=42)",
+          "label": "32x12 (sampled(seed=42))",
+          "build_time_ms": 1824.8741,
+          "peak_memory_mb": 28.192771911621094,
+          "mean_candidates": 76.925,
+          "candidate_ratio": 0.0076925,
+          "speedup_vs_bruteforce": 3.0138631253634456,
+          "metrics": {
+            "precision": 1.0,
+            "recall": 0.99,
+            "f1": 0.99,
+            "latency_mean_ms": 0.284738,
+            "latency_p50_ms": 0.28535,
+            "latency_p95_ms": 0.36664499999999994,
+            "latency_p99_ms": 0.44608999999999926,
+            "throughput_qps": 3451.114105911241,
+            "n_queries": 200
+          }
+        }
+      ]
+    },
+    {
+      "n_entries": 50000,
+      "bruteforce": {
+        "metrics": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "latency_mean_ms": 4.1199535,
+          "latency_p50_ms": 4.1484,
+          "latency_p95_ms": 5.454624999999999,
+          "latency_p99_ms": 5.8975519999999975,
+          "throughput_qps": 242.08151368728878,
+          "n_queries": 200
+        },
+        "peak_memory_mb": 0.7633209228515625
+      },
+      "lsh_configs": [
+        {
+          "num_bands": 4,
+          "bits_per_band": 16,
+          "seed": null,
+          "mode": "contiguous",
+          "label": "4x16 (contiguous)",
+          "build_time_ms": 1234.0475,
+          "peak_memory_mb": 25.827796936035156,
+          "mean_candidates": 3.48,
+          "candidate_ratio": 6.96e-05,
+          "speedup_vs_bruteforce": 58.183303519867046,
+          "metrics": {
+            "precision": 1.0,
+            "recall": 0.625,
+            "f1": 0.625,
+            "latency_mean_ms": 0.06728200000000001,
+            "latency_p50_ms": 0.062,
+            "latency_p95_ms": 0.08516499999999998,
+            "latency_p99_ms": 0.1415209999999987,
+            "throughput_qps": 14085.10218741637,
+            "n_queries": 200
+          }
+        },
+        {
+          "num_bands": 8,
+          "bits_per_band": 8,
+          "seed": null,
+          "mode": "contiguous",
+          "label": "8x8 (contiguous)",
+          "build_time_ms": 633.0021,
+          "peak_memory_mb": 14.847999572753906,
+          "mean_candidates": 1536.27,
+          "candidate_ratio": 0.0307254,
+          "speedup_vs_bruteforce": 6.712779882655868,
+          "metrics": {
+            "precision": 1.0,
+            "recall": 0.99,
+            "f1": 0.99,
+            "latency_mean_ms": 0.609599,
+            "latency_p50_ms": 0.58365,
+            "latency_p95_ms": 1.0265499999999999,
+            "latency_p99_ms": 1.1879569999999995,
+            "throughput_qps": 1625.0399150429132,
+            "n_queries": 200
+          }
+        },
+        {
+          "num_bands": 16,
+          "bits_per_band": 4,
+          "seed": null,
+          "mode": "contiguous",
+          "label": "16x4 (contiguous)",
+          "build_time_ms": 1134.2262,
+          "peak_memory_mb": 28.382171630859375,
+          "mean_candidates": 32192.1,
+          "candidate_ratio": 0.643842,
+          "speedup_vs_bruteforce": 0.24828732361773634,
+          "metrics": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "latency_mean_ms": 16.6188885,
+            "latency_p50_ms": 16.579250000000002,
+            "latency_p95_ms": 19.621199999999998,
+            "latency_p99_ms": 20.772568,
+            "throughput_qps": 60.105771130747335,
+            "n_queries": 200
+          }
+        },
+        {
+          "num_bands": 12,
+          "bits_per_band": 8,
+          "seed": 42,
+          "mode": "sampled(seed=42)",
+          "label": "12x8 (sampled(seed=42))",
+          "build_time_ms": 1151.4304,
+          "peak_memory_mb": 21.888214111328125,
+          "mean_candidates": 2223.13,
+          "candidate_ratio": 0.044462600000000005,
+          "speedup_vs_bruteforce": 4.401222502614359,
+          "metrics": {
+            "precision": 1.0,
+            "recall": 0.995,
+            "f1": 0.995,
+            "latency_mean_ms": 0.9320365000000002,
+            "latency_p50_ms": 0.88105,
+            "latency_p95_ms": 1.1902649999999997,
+            "latency_p99_ms": 1.771274999999999,
+            "throughput_qps": 1065.4546055074413,
+            "n_queries": 200
+          }
+        },
+        {
+          "num_bands": 16,
+          "bits_per_band": 8,
+          "seed": 42,
+          "mode": "sampled(seed=42)",
+          "label": "16x8 (sampled(seed=42))",
+          "build_time_ms": 1322.2748,
+          "peak_memory_mb": 28.93006134033203,
+          "mean_candidates": 2914.725,
+          "candidate_ratio": 0.0582945,
+          "speedup_vs_bruteforce": 2.9056833245230957,
+          "metrics": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "latency_mean_ms": 1.4116205,
+            "latency_p50_ms": 1.3564500000000002,
+            "latency_p95_ms": 2.04383,
+            "latency_p99_ms": 2.4935739999999957,
+            "throughput_qps": 703.4122174964646,
+            "n_queries": 200
+          }
+        },
+        {
+          "num_bands": 24,
+          "bits_per_band": 8,
+          "seed": 42,
+          "mode": "sampled(seed=42)",
+          "label": "24x8 (sampled(seed=42))",
+          "build_time_ms": 2037.8516,
+          "peak_memory_mb": 43.017181396484375,
+          "mean_candidates": 4221.775,
+          "candidate_ratio": 0.0844355,
+          "speedup_vs_bruteforce": 2.3594243261443593,
+          "metrics": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "latency_mean_ms": 1.7418310000000004,
+            "latency_p50_ms": 1.7035999999999998,
+            "latency_p95_ms": 2.3579399999999997,
+            "latency_p99_ms": 2.5472999999999955,
+            "throughput_qps": 571.1730123036378,
+            "n_queries": 200
+          }
+        },
+        {
+          "num_bands": 16,
+          "bits_per_band": 12,
+          "seed": 42,
+          "mode": "sampled(seed=42)",
+          "label": "16x12 (sampled(seed=42))",
+          "build_time_ms": 3650.7271,
+          "peak_memory_mb": 37.29738998413086,
+          "mean_candidates": 193.27,
+          "candidate_ratio": 0.0038654,
+          "speedup_vs_bruteforce": 22.0717587026796,
+          "metrics": {
+            "precision": 1.0,
+            "recall": 0.95,
+            "f1": 0.95,
+            "latency_mean_ms": 0.1825495,
+            "latency_p50_ms": 0.1825,
+            "latency_p95_ms": 0.3183599999999996,
+            "latency_p99_ms": 0.4131469999999998,
+            "throughput_qps": 5343.1647564852665,
+            "n_queries": 200
+          }
+        },
+        {
+          "num_bands": 32,
+          "bits_per_band": 12,
+          "seed": 42,
+          "mode": "sampled(seed=42)",
+          "label": "32x12 (sampled(seed=42))",
+          "build_time_ms": 7329.3286,
+          "peak_memory_mb": 73.8220100402832,
+          "mean_candidates": 381.0,
+          "candidate_ratio": 0.00762,
+          "speedup_vs_bruteforce": 9.677690665036087,
+          "metrics": {
+            "precision": 1.0,
+            "recall": 0.985,
+            "f1": 0.985,
+            "latency_mean_ms": 0.4210745,
+            "latency_p50_ms": 0.41159999999999997,
+            "latency_p95_ms": 0.6249399999999993,
+            "latency_p99_ms": 0.8309279999999998,
+            "throughput_qps": 2342.7900051892802,
+            "n_queries": 200
+          }
+        }
+      ]
+    }
+  ],
+  "total_elapsed_s": 91.5469678999998
+}
