@@ -110,7 +110,35 @@ Files added / modified:
 ---
 
 ## Milestone 2 — LSH Index
-### LSH index + bands ⬜  LSH evaluation ⬜
+
+### LSH index + sweep benchmark ✅
+**Committed:** 2026-12-02
+
+Files added / modified:
+- `pixeltwin/index.py` — `LSHIndex` (contiguous bit-band partitioning and seeded random bit-sampling modes; `add`, `add_batch`, `build`, `build_time_ns`, `query`, `last_candidate_count`, `save`, `load`, `clear`)
+- `tests/test_index.py` — 28 unit tests added (`TestLSHIndexBasic`, `TestLSHIndexQuery`, `TestLSHIndexPersistence`), covering validation, pigeonhole guarantee, bit-sampling determinism, candidate reduction, brute-force parity, and persistence
+- `benchmarks/benchmark_m2.py` — Milestone 2 parameter sweep across `N = 10,000` and `50,000` (200 queries perturbed at Hamming distances `[0, 2, 4, 6, 8, 10]`, `k=10`, `threshold=10`)
+- `results/benchmark_m2.json` — full JSON sweep results
+
+**Test result:** 177/177 passed in 5.66 s (cumulative: 177 tests)
+
+**Benchmark summary (`N = 50,000`, `BruteForceIndex` baseline: mean 4.1200 ms, 242.1 QPS, 0.76 MB):**
+
+| Config | Recall | Cand % | Build (ms) | Mean (ms) | QPS | Speedup | Mem (MB) |
+|--------|--------|--------|------------|-----------|-----|---------|----------|
+| `4x16 (contiguous)` | 0.6250 | 0.01% | 1234.05 | 0.0673 | 14,085.1 | 58.18× | 25.83 |
+| `8x8 (contiguous)` | 0.9900 | 3.07% | 633.00 | 0.6096 | 1,625.0 | 6.71× | 14.85 |
+| `16x4 (contiguous)` | 1.0000 | 64.38% | 1134.23 | 16.6189 | 60.1 | 0.25× | 28.38 |
+| `12x8 (sampled, seed=42)` | 0.9950 | 4.45% | 1151.43 | 0.9320 | 1,065.5 | 4.40× | 21.89 |
+| `16x8 (sampled, seed=42)` | 1.0000 | 5.83% | 1322.27 | 1.4116 | 703.4 | 2.91× | 28.93 |
+| `24x8 (sampled, seed=42)` | 1.0000 | 8.44% | 2037.85 | 1.7418 | 571.2 | 2.36× | 43.02 |
+| `16x12 (sampled, seed=42)` | 0.9500 | 0.39% | 3650.73 | 0.1825 | 5,343.2 | 22.07× | 37.30 |
+| `32x12 (sampled, seed=42)` | 0.9850 | 0.76% | 7329.33 | 0.4211 | 2,342.8 | 9.68× | 73.82 |
+
+> [!NOTE]
+> See `results/benchmark_m2.json` for full `N = 10,000` and `N = 50,000` latency percentiles (`p50`, `p95`, `p99`) and configuration metrics.
+
+---
 
 ## Milestone 3 — C++ Core
 ### C++ hamming ⬜  C++ brute-force index ⬜  C++ LSH ⬜
