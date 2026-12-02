@@ -1,9 +1,9 @@
 """
-test_index.py — comprehensive tests for BruteForceIndex.
+test_index.py — comprehensive tests for BruteForceIndex and LSHIndex.
 
 Covers: basic CRUD, query semantics (k-limiting, threshold, tie-breaking),
-persistence (save/load round-trip), edge cases, and correctness with
-known Hamming distances.
+band partitioning and bit-sampling modes, persistence (save/load round-trip),
+edge cases, and correctness with known Hamming distances.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from pixeltwin.index import BruteForceIndex
+from pixeltwin.index import BruteForceIndex, LSHIndex
 from pixeltwin.hashing import phash, hamming_distance
 
 
@@ -410,3 +410,290 @@ class TestBruteForceIndexEdgeCases:
         idx = BruteForceIndex()
         idx.add(large_hash, "large")
         assert idx._hashes[0] == np.uint64(large_hash)
+
+
+# ---------------------------------------------------------------------------
+# LSHIndex Helpers
+# ---------------------------------------------------------------------------
+
+def _make_lsh_index(
+    *pairs: tuple[int, str],
+    num_bands: int = 8,
+    bits_per_band: int = 8,
+    seed: int | None = None,
+) -> LSHIndex:
+    """Return a built LSHIndex populated with the given (hash, id) pairs."""
+    idx = LSHIndex(num_bands=num_bands, bits_per_band=bits_per_band, seed=seed)
+    for h, iid in pairs:
+        idx.add(h, iid)
+    idx.build()
+    return idx
+
+
+# ---------------------------------------------------------------------------
+# TestLSHIndexBasic
+# ---------------------------------------------------------------------------
+
+class TestLSHIndexBasic:
+    """Tests for LSHIndex initialisation, validation, insertion, build, clear."""
+
+    def test_empty_index_len(self):
+        """A freshly created LSHIndex should have length 0."""
+        idx = LSHIndex()
+        assert len(idx) == 0
+
+    def test_empty_index_query_returns_empty(self):
+        """Querying an empty LSHIndex should return an empty list."""
+        idx = LSHIndex()
+        assert idx.query(12345, k=10, threshold=10) == []
+
+    def test_config_properties(self):
+        """num_bands, bits_per_band, and seed properties reflect constructor args."""
+        idx = LSHIndex(num_bands=16, bits_per_band=6, seed=99)
+        assert idx.num_bands == 16
+        assert idx.bits_per_band == 6
+        assert idx.seed == 99
+
+    def test_invalid_num_bands_raises(self):
+        """num_bands < 1 should raise ValueError."""
+        with pytest.raises(ValueError, match="num_bands"):
+            LSHIndex(num_bands=0, bits_per_band=8)
+
+    @pytest.mark.parametrize("bits", [0, -1, 65])
+    def test_invalid_bits_per_band_raises(self, bits):
+        """bits_per_band outside [1, 64] should raise ValueError."""
+        with pytest.raises(ValueError, match="bits_per_band"):
+            LSHIndex(num_bands=4, bits_per_band=bits)
+
+    def test_contiguous_overflow_raises_without_seed(self):
+        """Contiguous bands exceeding 64 total bits must raise without a seed."""
+        with pytest.raises(ValueError, match="<= 64"):
+            LSHIndex(num_bands=9, bits_per_band=8, seed=None)
+
+    def test_seed_allows_overlapping_bands(self):
+        """Passing a seed allows num_bands * bits_per_band > 64."""
+        idx = LSHIndex(num_bands=16, bits_per_band=8, seed=42)
+        assert idx.num_bands == 16
+        assert idx.bits_per_band == 8
+
+    def test_add_and_add_batch(self):
+        """add and add_batch should extend length accurately."""
+        idx = LSHIndex()
+        idx.add(1, "first")
+        idx.add_batch(np.array([2, 3], dtype=np.uint64), ["second", "third"])
+        assert len(idx) == 3
+
+    def test_add_batch_empty_no_error(self):
+        """add_batch with empty inputs should be a safe no-op."""
+        idx = LSHIndex()
+        idx.add_batch(np.array([], dtype=np.uint64), [])
+        assert len(idx) == 0
+
+    def test_add_batch_mismatched_lengths_raises(self):
+        """add_batch should raise ValueError on length mismatch."""
+        idx = LSHIndex()
+        with pytest.raises(ValueError, match="same length"):
+            idx.add_batch(np.array([1, 2], dtype=np.uint64), ["only_one"])
+
+    def test_build_time_ns_lifecycle(self):
+        """build_time_ns is None before build(), non-negative int after build()."""
+        idx = LSHIndex()
+        idx.add(0xABCD, "a")
+        assert idx.build_time_ns() is None
+        idx.build()
+        bt = idx.build_time_ns()
+        assert isinstance(bt, int)
+        assert bt >= 0
+
+    def test_clear_resets_state(self):
+        """clear() should reset entries, build_time_ns, and candidate count."""
+        idx = _make_lsh_index((0, "a"), (1, "b"))
+        idx.query(0, k=5, threshold=5)
+        idx.clear()
+        assert len(idx) == 0
+        assert idx.build_time_ns() is None
+        assert idx.last_candidate_count == 0
+        assert idx.query(0, k=5, threshold=5) == []
+
+
+# ---------------------------------------------------------------------------
+# TestLSHIndexQuery
+# ---------------------------------------------------------------------------
+
+class TestLSHIndexQuery:
+    """Tests for LSHIndex retrieval, guarantees, tie-breaking, and bit-sampling."""
+
+    def test_exact_match_after_explicit_build(self):
+        """Exact match should be returned with distance 0."""
+        base = 0xCAFEBABE_12345678
+        idx = _make_lsh_index((base, "exact"))
+        assert idx.query(base, k=5, threshold=0) == [("exact", 0)]
+
+    def test_lazy_auto_build_on_query(self):
+        """Querying without an explicit build() should build lazily and return results."""
+        idx = LSHIndex()
+        idx.add(42, "auto")
+        assert idx.build_time_ns() is None
+        results = idx.query(42, k=5, threshold=0)
+        assert results == [("auto", 0)]
+        assert idx.build_time_ns() is not None
+
+    def test_add_after_build_triggers_rebuild(self):
+        """Adding entries after build() should be reflected in subsequent queries."""
+        idx = _make_lsh_index((100, "first"))
+        assert idx.query(200, k=5, threshold=0) == []
+        idx.add(200, "second")
+        assert idx.query(200, k=5, threshold=0) == [("second", 0)]
+
+    def test_pigeonhole_guarantee_8x8_bands(self):
+        """With 8x8 contiguous bands, any hash at Hamming dist <= 7 must be recalled."""
+        rng = np.random.default_rng(7)
+        base = int(rng.integers(0, 2**63))
+        idx = LSHIndex(num_bands=8, bits_per_band=8)
+
+        expected_ids: set[str] = set()
+        for trial in range(7):
+            # Flip (trial + 1) distinct bits spread across different bands
+            bit_positions = rng.choice(64, size=trial + 1, replace=False)
+            h = base
+            for pos in bit_positions:
+                h ^= 1 << int(pos)
+            iid = f"near_{trial}"
+            idx.add(h, iid)
+            expected_ids.add(iid)
+
+        idx.build()
+        results = idx.query(base, k=20, threshold=7)
+        retrieved_ids = {iid for iid, _ in results}
+        assert retrieved_ids == expected_ids
+
+    def test_threshold_and_k_limit(self):
+        """LSHIndex should honour both threshold exclusion and k limiting."""
+        base = 0
+        idx = LSHIndex(num_bands=8, bits_per_band=8)
+        # Distance 0, 1, 2, 11 (all share at least 5 high bands with base=0)
+        idx.add(base, "d0")
+        idx.add(_bit_flip(base, 1), "d1")
+        idx.add(_bit_flip(base, 2), "d2")
+        idx.add(_bit_flip(base, 11), "d11")
+        idx.build()
+
+        results = idx.query(base, k=2, threshold=10)
+        assert results == [("d0", 0), ("d1", 1)]
+
+    def test_tie_breaking_by_id_lexicographic(self):
+        """Ties at identical Hamming distance must be sorted lexicographically."""
+        base = 0
+        idx = _make_lsh_index((base ^ 1, "zebra"), (base ^ 2, "apple"))
+        results = idx.query(base, k=10, threshold=5)
+        assert results == [("apple", 1), ("zebra", 1)]
+
+    def test_k_zero_returns_empty(self):
+        """k=0 should return [] and scan zero candidates."""
+        idx = _make_lsh_index((0, "x"))
+        assert idx.query(0, k=0, threshold=10) == []
+        assert idx.last_candidate_count == 0
+
+    def test_bit_sampling_mode_deterministic_and_accurate(self):
+        """Two seeded bit-sampled LSHIndex instances should yield identical results."""
+        rng = np.random.default_rng(123)
+        hashes = rng.integers(0, 2**64, size=100, dtype=np.uint64)
+        ids = [f"img_{i:03d}" for i in range(100)]
+
+        idx1 = LSHIndex(num_bands=16, bits_per_band=8, seed=42)
+        idx2 = LSHIndex(num_bands=16, bits_per_band=8, seed=42)
+        idx1.add_batch(hashes, ids)
+        idx2.add_batch(hashes, ids)
+        idx1.build()
+        idx2.build()
+
+        query_h = int(hashes[5]) ^ 0b101  # distance 2 from img_005
+        res1 = idx1.query(query_h, k=5, threshold=5)
+        res2 = idx2.query(query_h, k=5, threshold=5)
+        assert res1 == res2
+        assert any(iid == "img_005" and dist == 2 for iid, dist in res1)
+
+    def test_candidate_reduction_on_random_hashes(self):
+        """With 4x16 bands over 500 random hashes, candidate count should be << N."""
+        rng = np.random.default_rng(999)
+        hashes = rng.integers(0, 2**64, size=500, dtype=np.uint64)
+        ids = [f"h_{i:03d}" for i in range(500)]
+        idx = LSHIndex(num_bands=4, bits_per_band=16)
+        idx.add_batch(hashes, ids)
+        idx.build()
+
+        idx.query(int(hashes[0]), k=10, threshold=10)
+        assert 1 <= idx.last_candidate_count < 50
+
+    def test_boundary_hashes_zero_and_max_uint64(self):
+        """0 and 2**64-1 boundary hashes should be indexed and queried cleanly."""
+        max_hash = (1 << 64) - 1
+        idx = _make_lsh_index((0, "zero"), (max_hash, "max"))
+        assert idx.query(0, k=5, threshold=0) == [("zero", 0)]
+        assert idx.query(max_hash, k=5, threshold=0) == [("max", 0)]
+
+    def test_parity_with_bruteforce_planted_duplicates(self):
+        """LSHIndex (8x8) should match BruteForceIndex on planted near-duplicates (dist <= 6)."""
+        rng = np.random.default_rng(2026)
+        n_bg = 200
+        hashes = rng.integers(0, 2**64, size=n_bg, dtype=np.uint64)
+        ids = [f"bg_{i:03d}" for i in range(n_bg)]
+
+        bf = BruteForceIndex()
+        lsh = LSHIndex(num_bands=8, bits_per_band=8)
+        bf.add_batch(hashes, ids)
+        lsh.add_batch(hashes, ids)
+
+        # Plant a distance-4 near-duplicate of hashes[10]
+        target = int(hashes[10]) ^ 0b1111
+        lsh.build()
+
+        bf_res = bf.query(target, k=5, threshold=6)
+        lsh_res = lsh.query(target, k=5, threshold=6)
+        assert lsh_res == bf_res
+        assert lsh_res[0] == ("bg_010", 4)
+
+
+# ---------------------------------------------------------------------------
+# TestLSHIndexPersistence
+# ---------------------------------------------------------------------------
+
+class TestLSHIndexPersistence:
+    """Tests for LSHIndex save/load round-trip."""
+
+    @pytest.mark.parametrize("seed", [None, 42])
+    def test_save_load_roundtrip_preserves_config_and_queries(self, tmp_path, seed):
+        """Loaded LSHIndex preserves config, entries, and query output."""
+        rng = np.random.default_rng(11)
+        hashes = rng.integers(0, 2**64, size=30, dtype=np.uint64)
+        ids = [f"item_{i:02d}" for i in range(30)]
+
+        idx = LSHIndex(num_bands=8, bits_per_band=8, seed=seed)
+        idx.add_batch(hashes, ids)
+        idx.build()
+
+        query_h = int(hashes[3]) ^ 0b11
+        before = idx.query(query_h, k=5, threshold=5)
+
+        path = tmp_path / "nested" / "lsh_index.npz"
+        idx.save(path)
+        loaded = LSHIndex.load(path)
+
+        assert len(loaded) == len(idx)
+        assert loaded.num_bands == 8
+        assert loaded.bits_per_band == 8
+        assert loaded.seed == seed
+        np.testing.assert_array_equal(loaded._hashes, hashes)
+        assert loaded._ids == ids
+        assert loaded.query(query_h, k=5, threshold=5) == before
+
+    def test_save_load_empty_index(self, tmp_path):
+        """Saving and loading an empty LSHIndex produces a valid empty index."""
+        idx = LSHIndex(num_bands=4, bits_per_band=16)
+        path = tmp_path / "empty_lsh.npz"
+        idx.save(path)
+        loaded = LSHIndex.load(path)
+        assert len(loaded) == 0
+        assert loaded.num_bands == 4
+        assert loaded.bits_per_band == 16
+        assert loaded.query(0, k=5, threshold=10) == []
