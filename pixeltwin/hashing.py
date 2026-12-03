@@ -42,12 +42,23 @@ import cv2
 from scipy.fft import dctn
 
 __all__ = [
+    "HAS_CPP_CORE",
     "ahash",
     "dhash",
     "phash",
     "hamming_distance",
     "hamming_distances",
+    "hamming_distance_py",
+    "hamming_distances_py",
 ]
+
+try:
+    from pixeltwin import _core as _cpp_core
+
+    HAS_CPP_CORE: bool = True
+except ImportError:
+    _cpp_core = None  # type: ignore[assignment]
+    HAS_CPP_CORE = False
 
 # ---------------------------------------------------------------------------
 # Internal helpers
@@ -272,8 +283,24 @@ def phash(
 
 
 # ---------------------------------------------------------------------------
-# Hamming distance utilities  (NumPy / pure-Python fallback)
+# Hamming distance utilities  (C++ accelerated with pure-Python fallback)
 # ---------------------------------------------------------------------------
+
+def hamming_distance_py(hash_a: int, hash_b: int) -> int:
+    """Pure-Python reference Hamming distance between two 64-bit hashes."""
+    return bin((int(hash_a) & 0xFFFF_FFFF_FFFF_FFFF) ^ (int(hash_b) & 0xFFFF_FFFF_FFFF_FFFF)).count("1")
+
+
+def hamming_distances_py(hashes: np.ndarray, query_hash: int) -> np.ndarray:
+    """Vectorised NumPy LUT fallback for batch Hamming distance computation."""
+    q = np.uint64(int(query_hash) & 0xFFFF_FFFF_FFFF_FFFF)
+    xor = hashes.astype(np.uint64) ^ q    # shape (N,), dtype uint64
+
+    # View each uint64 as 8 consecutive bytes for LUT lookup.
+    byte_view = xor.view(np.uint8)                    # shape (8*N,)
+    counts = _POPCOUNT_LUT[byte_view]                 # shape (8*N,)
+    return counts.reshape(-1, 8).sum(axis=1).astype(np.int32)  # shape (N,)
+
 
 def hamming_distance(hash_a: int, hash_b: int) -> int:
     """Return the Hamming distance between two 64-bit integer hashes.
@@ -287,9 +314,8 @@ def hamming_distance(hash_a: int, hash_b: int) -> int:
     - ≤ 10    : likely near-duplicate (default match threshold).
     - > 10    : probably different images.
 
-    Implementation: XOR the two integers, then count set bits with
-    Python's built-in ``bin().count('1')``.  Fast for scalar use.
-    For batches of N comparisons use ``hamming_distances`` instead.
+    Uses the compiled C++17 extension when available, falling back to
+    ``hamming_distance_py`` otherwise.
 
     Parameters
     ----------
@@ -302,23 +328,22 @@ def hamming_distance(hash_a: int, hash_b: int) -> int:
     int
         Number of differing bits, in [0, 64].
     """
-    return bin(hash_a ^ hash_b).count("1")
+    if HAS_CPP_CORE:
+        return int(
+            _cpp_core.hamming_distance(
+                int(hash_a) & 0xFFFF_FFFF_FFFF_FFFF,
+                int(hash_b) & 0xFFFF_FFFF_FFFF_FFFF,
+            )
+        )
+    return hamming_distance_py(hash_a, hash_b)
 
 
 def hamming_distances(hashes: np.ndarray, query_hash: int) -> np.ndarray:
     """Compute Hamming distances from *query_hash* to every hash in *hashes*.
 
-    This is the vectorised NumPy fallback used until the C++ extension
-    (M3) is compiled.  It uses a 256-entry byte-level popcount lookup
-    table so each 64-bit XOR result is split into 8 bytes, looked up, and
-    summed — avoiding the uint64 multiplication overflow edge-cases of the
-    SWAR approach on some NumPy/platform combinations.
-
-    Algorithm
-    ---------
-    For each hash h in *hashes*:
-        xor  = h XOR query_hash          (uint64)
-        dist = popcount(xor)             (byte-LUT lookup, summed over 8 bytes)
+    Uses the compiled C++17 popcount extension when available, falling back
+    to the vectorised NumPy byte-LUT implementation (``hamming_distances_py``)
+    when the extension is not built.
 
     Parameters
     ----------
@@ -333,10 +358,8 @@ def hamming_distances(hashes: np.ndarray, query_hash: int) -> np.ndarray:
     np.ndarray
         1-D int32 array of Hamming distances, shape (N,).
     """
-    q = np.uint64(int(query_hash) & 0xFFFF_FFFF_FFFF_FFFF)
-    xor = hashes.astype(np.uint64) ^ q    # shape (N,), dtype uint64
-
-    # View each uint64 as 8 consecutive bytes for LUT lookup.
-    byte_view = xor.view(np.uint8)                    # shape (8*N,)
-    counts = _POPCOUNT_LUT[byte_view]                 # shape (8*N,)
-    return counts.reshape(-1, 8).sum(axis=1).astype(np.int32)  # shape (N,)
+    if HAS_CPP_CORE:
+        q = int(query_hash) & 0xFFFF_FFFF_FFFF_FFFF
+        arr = np.asarray(hashes, dtype=np.uint64)
+        return _cpp_core.hamming_distances(arr, q)
+    return hamming_distances_py(hashes, query_hash)
