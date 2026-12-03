@@ -19,7 +19,21 @@ import numpy as np
 
 from pixeltwin.hashing import hamming_distances
 
-__all__ = ["BruteForceIndex", "LSHIndex"]
+__all__ = [
+    "HAS_CPP_CORE",
+    "BruteForceIndex",
+    "LSHIndex",
+    "CppBruteForceIndex",
+    "CppLSHIndex",
+]
+
+try:
+    from pixeltwin import _core as _cpp_core
+
+    HAS_CPP_CORE: bool = True
+except ImportError:
+    _cpp_core = None  # type: ignore[assignment]
+    HAS_CPP_CORE = False
 
 _UINT64_MASK = 0xFFFF_FFFF_FFFF_FFFF
 
@@ -570,3 +584,174 @@ class LSHIndex:
         self._dirty = False
         self._build_time_ns = None
         self._last_candidate_count = 0
+
+
+def _require_cpp_core() -> object:
+    """Return the compiled C++ extension module or raise a helpful ImportError."""
+    if not HAS_CPP_CORE or _cpp_core is None:
+        raise ImportError(
+            "PixelTwin C++ extension (_core) is not compiled. "
+            "Run `python cpp/build_ext.py` after installing a C++17 compiler."
+        )
+    return _cpp_core
+
+
+class CppBruteForceIndex:
+    """C++17-accelerated drop-in replacement for ``BruteForceIndex``."""
+
+    def __init__(self) -> None:
+        core = _require_cpp_core()
+        self._impl = core.BruteForceIndex()
+
+    def __len__(self) -> int:
+        return len(self._impl)
+
+    @property
+    def _hashes(self) -> np.ndarray:
+        return self._impl._hashes
+
+    @property
+    def _ids(self) -> list[str]:
+        return self._impl._ids
+
+    def add(self, hash_val: int, image_id: str) -> None:
+        self._impl.add(_coerce_uint64(hash_val), image_id)
+
+    def add_batch(self, hashes: np.ndarray, ids: list[str]) -> None:
+        arr = _validate_batch(hashes, ids)
+        if len(arr) == 0:
+            return
+        self._impl.add_batch(arr, list(ids))
+
+    def query(
+        self,
+        query_hash: int,
+        k: int = 10,
+        threshold: int = 10,
+    ) -> list[tuple[str, int]]:
+        return self._impl.query(_coerce_uint64(query_hash), int(k), int(threshold))
+
+    def build_time_ns(self) -> Optional[int]:
+        return self._impl.build_time_ns()
+
+    def save(self, path: str | Path) -> None:
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        np.savez_compressed(
+            str(path),
+            hashes=self._impl._hashes,
+            ids=np.array([json.dumps(self._impl._ids)], dtype=object),
+        )
+
+    @classmethod
+    def load(cls, path: str | Path) -> CppBruteForceIndex:
+        data = np.load(str(Path(path)), allow_pickle=True)
+        idx = cls()
+        idx.add_batch(data["hashes"].astype(np.uint64), json.loads(str(data["ids"][0])))
+        return idx
+
+    def clear(self) -> None:
+        self._impl.clear()
+
+
+class CppLSHIndex:
+    """C++17-accelerated drop-in replacement for ``LSHIndex``."""
+
+    def __init__(
+        self,
+        num_bands: int = 8,
+        bits_per_band: int = 8,
+        seed: Optional[int] = None,
+    ) -> None:
+        core = _require_cpp_core()
+        self._impl = core.LSHIndex(
+            int(num_bands),
+            int(bits_per_band),
+            int(seed) if seed is not None else None,
+        )
+
+    @property
+    def num_bands(self) -> int:
+        return int(self._impl.num_bands)
+
+    @property
+    def bits_per_band(self) -> int:
+        return int(self._impl.bits_per_band)
+
+    @property
+    def seed(self) -> Optional[int]:
+        return self._impl.seed
+
+    @property
+    def last_candidate_count(self) -> int:
+        return int(self._impl.last_candidate_count)
+
+    @property
+    def _hashes(self) -> np.ndarray:
+        return self._impl._hashes
+
+    @property
+    def _ids(self) -> list[str]:
+        return self._impl._ids
+
+    def __len__(self) -> int:
+        return len(self._impl)
+
+    def add(self, hash_val: int, image_id: str) -> None:
+        self._impl.add(_coerce_uint64(hash_val), image_id)
+
+    def add_batch(self, hashes: np.ndarray, ids: list[str]) -> None:
+        arr = _validate_batch(hashes, ids)
+        if len(arr) == 0:
+            return
+        self._impl.add_batch(arr, list(ids))
+
+    def build(self) -> None:
+        self._impl.build()
+
+    def build_time_ns(self) -> Optional[int]:
+        return self._impl.build_time_ns()
+
+    def query(
+        self,
+        query_hash: int,
+        k: int = 10,
+        threshold: int = 10,
+    ) -> list[tuple[str, int]]:
+        return self._impl.query(_coerce_uint64(query_hash), int(k), int(threshold))
+
+    def save(self, path: str | Path) -> None:
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        config_json = json.dumps(
+            {
+                "num_bands": self.num_bands,
+                "bits_per_band": self.bits_per_band,
+                "seed": self.seed,
+            }
+        )
+        np.savez_compressed(
+            str(path),
+            hashes=self._impl._hashes,
+            ids=np.array([json.dumps(self._impl._ids)], dtype=object),
+            config=np.array([config_json], dtype=object),
+        )
+
+    @classmethod
+    def load(cls, path: str | Path) -> CppLSHIndex:
+        data = np.load(str(Path(path)), allow_pickle=True)
+        config = json.loads(str(data["config"][0]))
+        idx = cls(
+            num_bands=config["num_bands"],
+            bits_per_band=config["bits_per_band"],
+            seed=config["seed"],
+        )
+        hashes = data["hashes"].astype(np.uint64)
+        ids = json.loads(str(data["ids"][0]))
+        if len(hashes) > 0:
+            idx.add_batch(hashes, ids)
+            idx.build()
+        return idx
+
+    def clear(self) -> None:
+        self._impl.clear()
