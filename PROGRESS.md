@@ -163,7 +163,25 @@ Files added / modified:
 ---
 
 ## Milestone 4 — Verification
-### Verification module ⬜  Verification tests ⬜
+
+### ORB + RANSAC geometric verification ✅
+**Committed:** 2026-12-08
+
+Files added / modified:
+- `pixeltwin/verify.py` — `VerificationResult`, `extract_orb_features`, `match_descriptors` (Hamming k-NN + Lowe's ratio test), `verify_features`, `verify_pair`, `is_geometric_match`, and `verify_candidates` (lazy gray-zone verification)
+- `tests/test_verify.py` — 32 unit tests across 4 classes (`TestOrbExtraction`, `TestDescriptorMatching`, `TestVerifyPairAndGeometricMatch`, `TestVerifyCandidatesGrayZone`)
+- `benchmarks/benchmark_m4.py` — Milestone 4 benchmark comparing strict hash-only, permissive hash-only, and two-stage LSH + ORB/RANSAC verification across 25 structured 256×256 scenes × 26 transforms (`N = 650`)
+- `results/benchmark_m4.json` — full JSON benchmark record
+
+**Test result:** 212 passed, 10 skipped in 4.45 s (32 new verification tests; 10 C++ parity tests skipped while `HAS_CPP_CORE=False`)
+
+**Benchmark summary (`N = 650`, LSH `8x8`, gray zone `(4, 16]`, `min_inliers=12`, 533 candidates / 83 gray-zone ORB checks):**
+
+| Pipeline | Precision | Recall | F1 | Mean (ms) |
+|----------|-----------|--------|----|-----------|
+| Hash-only (`t <= 4`) | 1.0000 | 0.6923 | 0.8172 | 0.27 |
+| Hash-only (`t <= 16`) | 0.9982 | 0.8185 | 0.8991 | 0.20 |
+| LSH + ORB/RANSAC | 1.0000 | 0.8185 | 0.8999 | 88.45 |
 
 ## Milestone 5 — Learned Baseline
 ### Embedding model ⬜  Embedding evaluation ⬜
