@@ -1,0 +1,48 @@
+{
+  "benchmark": "milestone_4_verification",
+  "config": {
+    "n_images": 25,
+    "image_size": 256,
+    "n_specs": 26,
+    "indexed_entries": 650,
+    "lsh_bands": 8,
+    "lsh_bits_per_band": 8,
+    "k": 40,
+    "accept_threshold": 4,
+    "reject_threshold": 16,
+    "min_inliers": 12
+  },
+  "total_candidates": 533,
+  "gray_zone_checks": 83,
+  "hash_only_strict": {
+    "precision": 1.0,
+    "recall": 0.6923076923076924,
+    "f1": 0.8172449303582501,
+    "latency_mean_ms": 0.26674400000000004,
+    "latency_p50_ms": 0.1779,
+    "latency_p95_ms": 0.4444999999999998,
+    "latency_p99_ms": 1.227755999999998,
+    "n_queries": 25
+  },
+  "hash_only_permissive": {
+    "precision": 0.9981818181818182,
+    "recall": 0.8184615384615386,
+    "f1": 0.8991331722328155,
+    "latency_mean_ms": 0.19979200000000003,
+    "latency_p50_ms": 0.0875,
+    "latency_p95_ms": 0.3086199999999996,
+    "latency_p99_ms": 1.860063999999996,
+    "n_queries": 25
+  },
+  "two_stage_verified": {
+    "precision": 1.0,
+    "recall": 0.8184615384615386,
+    "f1": 0.8998778530838791,
+    "latency_mean_ms": 88.45024,
+    "latency_p50_ms": 50.4304,
+    "latency_p95_ms": 201.31955999999997,
+    "latency_p99_ms": 414.4626079999994,
+    "n_queries": 25
+  },
+  "total_elapsed_s": 6.1854685000143945
+}
