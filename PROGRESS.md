@@ -141,7 +141,26 @@ Files added / modified:
 ---
 
 ## Milestone 3 — C++ Core
-### C++ hamming ⬜  C++ brute-force index ⬜  C++ LSH ⬜
+
+### C++17 core + pybind11 bindings + fallback wiring ⏳ (source merged, local build pending compiler)
+**Merged:** 2026-12-03 (`d051198`)
+
+Files added / modified:
+- `cpp/hamming.hpp` — hardware-accelerated 64-bit Hamming distance primitives (`popcount`)
+- `cpp/bruteforce_index.hpp` — C++17 `BruteForceIndex` with lexicographical tie-breaking
+- `cpp/lsh_index.hpp` — C++17 `LSHIndex` (contiguous & seeded random bit-sampling modes)
+- `cpp/bindings.cpp` — `pybind11` module (`pixeltwin._core`) exposing Hamming & index bindings
+- `cpp/build_ext.py` & `cpp/CMakeLists.txt` — GCC/Clang/MSVC build script and CMake configuration
+- `pixeltwin/hashing.py` & `pixeltwin/index.py` — optional `_core` acceleration with pure-Python fallback (`HAS_CPP_CORE`, `CppBruteForceIndex`, `CppLSHIndex`)
+- `tests/test_cpp.py` — fallback contract tests (3) and C++ parity tests (10, gated on `HAS_CPP_CORE`)
+- `benchmarks/benchmark_m3.py` — Python vs C++17 comparison benchmark script
+
+**Test result (without compiled `_core`):** 180 passed, 10 skipped (`HAS_CPP_CORE=False`)
+
+> [!NOTE]
+> Local compilation (`python cpp/build_ext.py`) and `results/benchmark_m3.json` remain pending until a 64-bit C++17 compiler (MSYS2 UCRT64 GCC or MSVC Build Tools) is installed on this host.
+
+---
 
 ## Milestone 4 — Verification
 ### Verification module ⬜  Verification tests ⬜
@@ -158,4 +177,4 @@ Files added / modified:
 | # | Decision | Status |
 |---|----------|--------|
 | 1 | Dataset (COCO / Open Images / Kaggle) | ⏳ Deferred to C3b |
-| 2 | C++ toolchain upgrade (GCC 6 → 13 via MSYS2) | ⏳ Required before M3 |
+| 2 | C++ toolchain upgrade (GCC 6 → 13 via MSYS2) | ⏳ Pending host install for local M3 `_core` build & `benchmark_m3.json` |
