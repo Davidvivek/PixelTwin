@@ -1,0 +1,154 @@
+{
+  "benchmark": "milestone_5_learned_baseline",
+  "config": {
+    "n_images": 15,
+    "image_size": 256,
+    "n_specs": 26,
+    "indexed_entries": 390,
+    "k": 40,
+    "lsh_bands": 8,
+    "lsh_bits_per_band": 8,
+    "accept_threshold": 4,
+    "reject_threshold": 16,
+    "min_inliers": 12,
+    "resnet_pretrained": true,
+    "resnet_device": "cpu",
+    "cosine_thresholds": [
+      0.8,
+      0.85,
+      0.9,
+      0.95
+    ]
+  },
+  "lsh_only": {
+    "precision": 0.996969696969697,
+    "recall": 0.8153846153846156,
+    "f1": 0.8968562849129783,
+    "latency_mean_ms": 0.44623333333333337,
+    "latency_p50_ms": 0.297,
+    "latency_p95_ms": 1.1285999999999978,
+    "latency_p99_ms": 2.2782799999999988,
+    "n_queries": 15,
+    "build_ms": 5.749099997046869,
+    "peak_mem_mb": 0.12592697143554688,
+    "per_transform_recall": {
+      "brightness": 1.0,
+      "combo": 1.0,
+      "contrast": 1.0,
+      "crop": 0.35555555555555557,
+      "jpeg": 1.0,
+      "noise": 1.0,
+      "resize": 1.0,
+      "rotate": 0.2833333333333333
+    }
+  },
+  "lsh_orb_ransac": {
+    "precision": 1.0,
+    "recall": 0.8153846153846156,
+    "f1": 0.8980974196647513,
+    "latency_mean_ms": 267.79900666666657,
+    "latency_p50_ms": 255.3049,
+    "latency_p95_ms": 530.9876099999994,
+    "latency_p99_ms": 799.4592819999997,
+    "n_queries": 15,
+    "per_transform_recall": {
+      "brightness": 1.0,
+      "combo": 1.0,
+      "contrast": 1.0,
+      "crop": 0.35555555555555557,
+      "jpeg": 1.0,
+      "noise": 1.0,
+      "resize": 1.0,
+      "rotate": 0.2833333333333333
+    }
+  },
+  "resnet50": {
+    "extraction_elapsed_s": 68.62603310000122,
+    "extraction_images_per_s": 5.9015505006655085,
+    "index_build_ms": 5.811499999254011,
+    "peak_mem_mb": 3.05029296875,
+    "thresholds": {
+      "cosine>=0.80": {
+        "precision": 0.215,
+        "recall": 0.3307692307692307,
+        "f1": 0.2606060606060607,
+        "latency_mean_ms": 0.9083866666666667,
+        "latency_p50_ms": 0.2996,
+        "latency_p95_ms": 3.132229999999991,
+        "latency_p99_ms": 8.230525999999996,
+        "n_queries": 15,
+        "per_transform_recall": {
+          "brightness": 1.0,
+          "combo": 0.05,
+          "contrast": 1.0,
+          "crop": 0.17777777777777778,
+          "jpeg": 0.23333333333333334,
+          "noise": 0.0,
+          "resize": 0.0,
+          "rotate": 0.23333333333333334
+        }
+      },
+      "cosine>=0.85": {
+        "precision": 0.215,
+        "recall": 0.3307692307692307,
+        "f1": 0.2606060606060607,
+        "latency_mean_ms": 0.23672000000000004,
+        "latency_p50_ms": 0.257,
+        "latency_p95_ms": 0.28059999999999996,
+        "latency_p99_ms": 0.29739999999999994,
+        "n_queries": 15,
+        "per_transform_recall": {
+          "brightness": 1.0,
+          "combo": 0.05,
+          "contrast": 1.0,
+          "crop": 0.17777777777777778,
+          "jpeg": 0.23333333333333334,
+          "noise": 0.0,
+          "resize": 0.0,
+          "rotate": 0.23333333333333334
+        }
+      },
+      "cosine>=0.90": {
+        "precision": 0.3876025987790693,
+        "recall": 0.31282051282051276,
+        "f1": 0.3139545348324434,
+        "latency_mean_ms": 0.19285999999999998,
+        "latency_p50_ms": 0.1779,
+        "latency_p95_ms": 0.2549599999999999,
+        "latency_p99_ms": 0.30211199999999994,
+        "n_queries": 15,
+        "per_transform_recall": {
+          "brightness": 1.0,
+          "combo": 0.016666666666666666,
+          "contrast": 1.0,
+          "crop": 0.1111111111111111,
+          "jpeg": 0.21666666666666667,
+          "noise": 0.0,
+          "resize": 0.0,
+          "rotate": 0.21666666666666667
+        }
+      },
+      "cosine>=0.95": {
+        "precision": 1.0,
+        "recall": 0.20512820512820515,
+        "f1": 0.3380417073965461,
+        "latency_mean_ms": 0.16876666666666665,
+        "latency_p50_ms": 0.1689,
+        "latency_p95_ms": 0.20833999999999994,
+        "latency_p99_ms": 0.24182799999999996,
+        "n_queries": 15,
+        "per_transform_recall": {
+          "brightness": 0.7166666666666667,
+          "combo": 0.0,
+          "contrast": 1.0,
+          "crop": 0.0,
+          "jpeg": 0.016666666666666666,
+          "noise": 0.0,
+          "resize": 0.0,
+          "rotate": 0.1
+        }
+      }
+    }
+  },
+  "total_elapsed_s": 99.67878969999583
+}
