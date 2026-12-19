@@ -184,10 +184,42 @@ Files added / modified:
 | LSH + ORB/RANSAC | 1.0000 | 0.8185 | 0.8999 | 88.45 |
 
 ## Milestone 5 — Learned Baseline
-### Embedding model ⬜  Embedding evaluation ⬜
+
+### ResNet-50 embeddings + cosine index + M5 benchmark ✅
+**Committed:** 2026-12-19
+
+Files added / modified:
+- `pixeltwin/embeddings.py` — `ResNet50Embedder` (2048-d penultimate features with lazy PyTorch import and `.npy` caching), `preprocess_image_bgr`, `l2_normalize`, `cosine_similarity`, `save_embeddings`, `load_embeddings`, and pure-NumPy `CosineEmbeddingIndex`
+- `tests/test_embeddings.py` — 25 unit tests covering vector math, preprocessing, `.npy` caching, embedder batching/determinism, and cosine index ranking/persistence
+- `benchmarks/benchmark_m5.py` — Milestone 5 comparison across 15 structured 256×256 scenes × 26 transforms (`N = 390`)
+- `results/benchmark_m5.json` — full JSON benchmark record
+
+**Test result:** 237 passed, 10 skipped (25 new embedding tests; 10 C++ parity tests skipped while `HAS_CPP_CORE=False`)
+
+**Benchmark summary (`N = 390`, CPU ResNet-50 `ResNet50_Weights.DEFAULT`, 3.05 MB cosine index vs 0.13 MB LSH):**
+
+| Pipeline | Precision | Recall | F1 | Mean (ms) |
+|----------|-----------|--------|----|-----------|
+| `LSH (t <= 16)` | 0.9970 | 0.8154 | 0.8969 | 0.45 |
+| `LSH + ORB/RANSAC` | 1.0000 | 0.8154 | 0.8981 | 267.80 |
+| `ResNet50 (cosine >= 0.85)` | 0.2150 | 0.3308 | 0.2606 | 0.24 |
+| `ResNet50 (cosine >= 0.90)` | 0.3876 | 0.3128 | 0.3140 | 0.19 |
+| `ResNet50 (cosine >= 0.95)` | 1.0000 | 0.2051 | 0.3380 | 0.17 |
+
+---
 
 ## Milestone 6 — Ship It
-### CLI ⬜  Docker ⬜  Docs ⬜  Dataset release ⬜  Web UI ⬜  API ⬜  Packaging ⬜  Final benchmark ⬜
+
+### CLI + Docker + Docs ✅  |  Dataset release ⬜  Web UI ⬜  API ⬜  Packaging ⬜  Final benchmark ⬜
+**Committed:** 2026-12-19
+
+Files added / modified:
+- `pixeltwin/cli.py` — `pixeltwin index`, `pixeltwin query` (with `--verify` ORB+RANSAC and `--json`), and `pixeltwin info`
+- `tests/test_cli.py` — 6 CLI integration tests covering LSH/BruteForce indexing, querying, ORB verification, metadata fallback, and error handling
+- `README.md` — installation, CLI usage, Docker instructions, and benchmark highlights
+- `Dockerfile` — Python 3.12 slim container image with C++17 `_core` compilation and `pixeltwin` entrypoint
+
+**Test result:** 243 passed, 10 skipped in 7.26 s (cumulative: 253 collected, 10 C++ parity tests skipped while `HAS_CPP_CORE=False`)
 
 ---
 
